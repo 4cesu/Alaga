@@ -14,11 +14,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.waitUntilAtLeastOneExists
+import androidx.test.platform.app.InstrumentationRegistry
 import io.github.x4cesu.alaga.data.ServiceRow
 import io.github.x4cesu.alaga.data.TaskRow
 import io.github.x4cesu.alaga.data.ThingRow
 import io.github.x4cesu.alaga.domain.Kind
 import io.github.x4cesu.alaga.domain.Period
+import io.github.x4cesu.alaga.kit.Page
 import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -27,6 +29,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @OptIn(ExperimentalTestApi::class)
@@ -88,6 +91,17 @@ abstract class ScreenTest {
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [26, 36], qualifiers = "w360dp-h700dp")
 class PhoneTest : ScreenTest() {
+    @Test
+    fun `a notification does not throw away what is being typed`() {
+        start()
+        tap("Add a thing")
+        type("Name, such as", "Half typed")
+        val link = shadowOf(MainActivity.pageIntent(rule.activity, Page("due"))).savedIntent
+        rule.runOnUiThread { InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(rule.activity, link) }
+        waitFor("Save or leave this page first.")
+        waitFor("Half typed")
+    }
+
     @Test
     fun `a car gets a task from the examples, and it is marked as done with its cost`() {
         start()
